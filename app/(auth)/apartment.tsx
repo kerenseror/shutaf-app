@@ -27,12 +27,12 @@ export default function Apartment() {
     <Screen>
       <Title>{t('apartment.title')}</Title>
 
-      <Text style={{ fontWeight: '600' }}>{t('apartment.createTitle')}</Text>
-      <Input value={name} onChangeText={setName} placeholder={t('apartment.namePlaceholder')} />
+      <Text style={{ fontWeight: '600' }} accessibilityRole="header">{t('apartment.createTitle')}</Text>
+      <Input label={t('apartment.createTitle')} value={name} onChangeText={setName} placeholder={t('apartment.namePlaceholder')} />
       <Button label={t('apartment.create')} onPress={() => run('create')} busy={busy === 'create'} disabled={!name.trim()} />
 
-      <Text style={{ fontWeight: '600', marginTop: 24 }}>{t('apartment.joinTitle')}</Text>
-      <Input value={code} onChangeText={setCode} placeholder={t('apartment.codePlaceholder')} autoCapitalize="characters" maxLength={6} />
+      <Text style={{ fontWeight: '600', marginTop: 24 }} accessibilityRole="header">{t('apartment.joinTitle')}</Text>
+      <Input label={t('apartment.codePlaceholder')} value={code} onChangeText={setCode} placeholder={t('apartment.codePlaceholder')} autoCapitalize="characters" maxLength={6} />
       <Button label={t('apartment.join')} kind="secondary" onPress={() => run('join')} busy={busy === 'join'} disabled={code.length !== 6} />
     </Screen>
   );

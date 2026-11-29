@@ -22,7 +22,7 @@ export default function Verify() {
   return (
     <Screen>
       <Title>{t('auth.codeLabel')}</Title>
-      <Input value={code} onChangeText={setCode} keyboardType="number-pad" autoComplete="one-time-code" maxLength={6} />
+      <Input label={t('auth.codeLabel')} value={code} onChangeText={setCode} keyboardType="number-pad" autoComplete="one-time-code" maxLength={6} />
       <Button label={t('auth.verify')} onPress={verify} busy={busy} disabled={code.length < 6} />
     </Screen>
   );

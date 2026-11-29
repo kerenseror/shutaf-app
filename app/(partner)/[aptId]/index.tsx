@@ -1,6 +1,7 @@
 import { Loading } from '@/components/ui';
 import { formatMoney, minimizeTransfers, netPositions, personalStatus, Transfer } from '@/domain';
 import { useSession } from '@/lib/session';
+import { colors } from '@/lib/theme';
 import { supabase } from '@/lib/supabase';
 import { useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
@@ -50,21 +51,21 @@ export default function Home() {
   const line = (tr: Transfer) => t('home.owes', { from: name(tr.fromId), to: name(tr.toId), amount: money(tr.amountMinor) });
 
   return (
-    <View style={{ flex: 1 }}>
+    <View style={{ flex: 1, backgroundColor: colors.background }}>
       <ScrollView contentContainerStyle={styles.content}>
-        <Text style={styles.section}>{t('home.pairs')}</Text>
+        <Text style={styles.section} accessibilityRole="header">{t('home.pairs')}</Text>
         {data.pairs.length === 0 && <Text>{t('home.allSettled')}</Text>}
         {data.pairs.map((p) => (
           <Text key={p.fromId + p.toId} style={styles.row}>{line(p)}</Text>
         ))}
 
-        {bottomLine.length > 0 && <Text style={styles.section}>{t('home.bottomLine')}</Text>}
+        {bottomLine.length > 0 && <Text style={styles.section} accessibilityRole="header">{t('home.bottomLine')}</Text>}
         {bottomLine.map((p) => (
           <Text key={'b' + p.fromId + p.toId} style={styles.row}>{line(p)}</Text>
         ))}
       </ScrollView>
 
-      <View style={styles.status}>
+      <View style={styles.status} accessible accessibilityLabel={t('a11y.balanceStatus')} accessibilityLiveRegion="polite">
         {status.iOwe > 0 && <Text style={[styles.statusText, styles.owe]}>{t('home.iOwe', { amount: money(status.iOwe) })}</Text>}
         {status.owedToMe > 0 && <Text style={[styles.statusText, styles.owed]}>{t('home.owedToMe', { amount: money(status.owedToMe) })}</Text>}
         {status.iOwe === 0 && status.owedToMe === 0 && <Text style={styles.statusText}>{t('home.allSettled')}</Text>}
@@ -75,10 +76,10 @@ export default function Home() {
 
 const styles = StyleSheet.create({
   content: { padding: 20, gap: 8 },
-  section: { fontSize: 18, fontWeight: '700', marginTop: 12, textAlign: 'auto' },
-  row: { fontSize: 16, paddingVertical: 6, textAlign: 'auto' },
-  status: { padding: 20, borderTopWidth: 1, borderColor: '#eee', gap: 4 },
+  section: { fontSize: 18, fontWeight: '700', marginTop: 12, textAlign: 'auto', color: colors.text },
+  row: { fontSize: 16, paddingVertical: 6, textAlign: 'auto', color: colors.text },
+  status: { padding: 20, borderTopWidth: 1, borderColor: colors.border, gap: 4 },
   statusText: { fontSize: 18, fontWeight: '700', textAlign: 'center' },
-  owe: { color: '#c0392b' },
-  owed: { color: '#1e8449' },
+  owe: { color: colors.negative },
+  owed: { color: colors.positive },
 });

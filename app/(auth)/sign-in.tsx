@@ -1,4 +1,4 @@
-import { Button, Input, Screen, Title } from '@/components/ui';
+import { Button, Input, LinkButton, Screen, Title } from '@/components/ui';
 import { supabase } from '@/lib/supabase';
 import { router } from 'expo-router';
 import { useState } from 'react';
@@ -37,12 +37,14 @@ export default function SignIn() {
         value={phone}
         onChangeText={setPhone}
         placeholder={t('auth.phonePlaceholder')}
+        label={t('auth.phoneLabel')}
         keyboardType="phone-pad"
         autoComplete="tel"
       />
       <Button label={t('auth.sendCode')} onPress={sendCode} busy={busy} disabled={phone.length < 9} />
       {/* TODO (week 1): Google via supabase.auth.signInWithOAuth + expo-auth-session */}
       <Button label={t('auth.google')} kind="secondary" onPress={() => Alert.alert(t('common.comingSoon'))} />
+      <LinkButton label={t('accessibility.link')} onPress={() => router.push('/accessibility')} />
     </Screen>
   );
 }

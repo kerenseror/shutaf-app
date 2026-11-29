@@ -3,6 +3,7 @@ import { useSession } from '@/lib/session';
 import { supabase } from '@/lib/supabase';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { colors } from '@/lib/theme';
 import { FlatList, StyleSheet, Text, View } from 'react-native';
 
 interface Row {
@@ -44,7 +45,7 @@ export default function LandlordHome() {
       keyExtractor={(r) => r.id}
       ListEmptyComponent={<Text style={styles.empty}>{t('landlord.empty')}</Text>}
       renderItem={({ item }) => (
-        <View style={styles.row}>
+        <View style={styles.row} accessible accessibilityLabel={t('a11y.landlordRow', { name: item.name, count: item.open })}>
           <Text style={styles.name}>{item.name}</Text>
           <Text style={[styles.badge, item.open > 0 && styles.badgeOpen]}>{item.open}</Text>
         </View>
@@ -54,9 +55,9 @@ export default function LandlordHome() {
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', justifyContent: 'space-between', padding: 18, borderBottomWidth: 1, borderColor: '#eee' },
-  name: { fontSize: 17 },
-  badge: { minWidth: 28, textAlign: 'center', borderRadius: 14, paddingVertical: 2, backgroundColor: '#eee' },
-  badgeOpen: { backgroundColor: '#f5b041' },
-  empty: { padding: 24, textAlign: 'center', color: '#777' },
+  row: { flexDirection: 'row', justifyContent: 'space-between', padding: 18, borderBottomWidth: 1, borderColor: colors.border },
+  name: { fontSize: 17, color: colors.text },
+  badge: { minWidth: 28, textAlign: 'center', borderRadius: 14, paddingVertical: 2, backgroundColor: colors.border, color: colors.text },
+  badgeOpen: { backgroundColor: colors.warningSoft, color: colors.warning, fontWeight: '700' },
+  empty: { padding: 24, textAlign: 'center', color: colors.textMuted },
 });
