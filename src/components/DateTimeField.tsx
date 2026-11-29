@@ -1,7 +1,8 @@
 import DateTimePicker, { DateTimePickerAndroid } from '@react-native-community/datetimepicker';
 import { useTranslation } from 'react-i18next';
+import { AppText } from '@/components/AppText';
 import { colors, MIN_TOUCH } from '@/lib/theme';
-import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, View } from 'react-native';
 
 interface Props {
   label: string;
@@ -22,7 +23,9 @@ export function DateTimeField({ label, value, mode, onChange, minimumDate }: Pro
 
   return (
     <View style={styles.row}>
-      <Text style={styles.label} importantForAccessibility="no" accessibilityElementsHidden>{label}</Text>
+      <AppText variant="body" importantForAccessibility="no" accessibilityElementsHidden>
+        {label}
+      </AppText>
       {Platform.OS === 'ios' ? (
         <DateTimePicker
           value={value}
@@ -49,7 +52,9 @@ export function DateTimeField({ label, value, mode, onChange, minimumDate }: Pro
             })
           }
         >
-          <Text style={styles.androidText}>{text}</Text>
+          <AppText variant="bodyStrong" color={colors.brandDark}>
+            {text}
+          </AppText>
         </Pressable>
       )}
     </View>
@@ -57,8 +62,12 @@ export function DateTimeField({ label, value, mode, onChange, minimumDate }: Pro
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 6, minHeight: MIN_TOUCH },
-  label: { fontSize: 16, color: colors.text },
-  androidValue: { backgroundColor: colors.brandSoft, borderRadius: 8, paddingHorizontal: 12, minHeight: MIN_TOUCH, justifyContent: 'center' },
-  androidText: { fontSize: 16, color: colors.text },
+  row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 56 },
+  androidValue: {
+    backgroundColor: colors.brandSoft,
+    borderRadius: 10,
+    paddingHorizontal: 12,
+    minHeight: MIN_TOUCH,
+    justifyContent: 'center',
+  },
 });

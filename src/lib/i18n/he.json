@@ -14,7 +14,16 @@
     "sendCode": "שליחת קוד אימות",
     "google": "התחברות עם Google",
     "codeLabel": "קוד האימות שקיבלת",
-    "verify": "אימות"
+    "verify": "אימות",
+    "tagline": "כל מה שהדירה צריכה, במקום אחד",
+    "or": "או",
+    "features": {
+      "balance": "מאזן שקוף מי חייב למי",
+      "shopping": "רשימת קניות משותפת",
+      "calendar": "שריון אירועים בהסכמה"
+    },
+    "codeSent": "שלחנו קוד בן 6 ספרות ל-{{phone}}",
+    "changeNumber": "שינוי מספר"
   },
   "apartment": {
     "title": "הדירה שלך",
@@ -23,14 +32,20 @@
     "create": "פתיחת דירה",
     "joinTitle": "הצטרפות לדירה קיימת",
     "codePlaceholder": "קוד הזמנה (6 תווים)",
-    "join": "הצטרפות"
+    "join": "הצטרפות",
+    "subtitle": "פותחים דירה חדשה, או מצטרפים עם קוד שקיבלתם מהשותפים",
+    "tabCreate": "דירה חדשה",
+    "tabJoin": "הצטרפות עם קוד",
+    "nameLabel": "שם הדירה"
   },
   "tabs": {
-    "home": "מאזן",
+    "home": "בית",
     "shopping": "קניות",
     "calendar": "לוח שנה",
     "requests": "פניות",
-    "assistant": "עוזר"
+    "assistant": "עוזר",
+    "add": "הוספה",
+    "more": "עוד"
   },
   "home": {
     "iOwe": "אתה חייב {{amount}}",
@@ -39,11 +54,38 @@
     "pairs": "מאזן בין השותפים",
     "bottomLine": "השורה התחתונה",
     "owes": "{{from}} חייב/ת ל{{to}} {{amount}}",
-    "you": "את/ה"
+    "you": "את/ה",
+    "hello": "היי {{name}}",
+    "netTitle": "השורה התחתונה שלך",
+    "netPositive": "בסך הכל חייבים לך",
+    "netNegative": "בסך הכל את/ה חייב/ת",
+    "owedToMeShort": "חייבים לך",
+    "iOweShort": "את/ה חייב/ת",
+    "partnersTitle": "מול השותפים",
+    "youOwePerson": "את/ה חייב/ת ל{{name}}",
+    "personOwesYou": "{{name}} חייב/ת לך",
+    "markPaid": "סימון תשלום",
+    "markPaidConfirmTitle": "לסמן תשלום של {{amount}} ל{{name}}?",
+    "markPaidConfirmBody": "החוב ייסגר מיד, בלי צורך באישור של {{name}}.",
+    "otherPartners": "בין שאר השותפים",
+    "quickActions": "פעולות מהירות",
+    "qaShopping": "מוצר חסר",
+    "qaBill": "הוספת חשבון",
+    "qaEvent": "בקשת אירוע",
+    "activity": "פעילות אחרונה",
+    "activityEmpty": "עוד אין הוצאות. כשמישהו יוסיף אחת, היא תופיע כאן.",
+    "sharedBy": "משותף ל-{{count}}",
+    "fixedBill": "חשבון קבוע",
+    "paidBy": "{{name}} שילם/ה",
+    "notifications": "התראות",
+    "switchApartment": "החלפת דירה"
   },
   "landlord": {
     "title": "הדירות שלי",
-    "empty": "עוד לא הצטרפת לאף דירה"
+    "empty": "עוד לא הצטרפת לאף דירה",
+    "subtitle": "{{count}} דירות",
+    "openRequests": "{{count}} פתוחות",
+    "noOpen": "אין פניות פתוחות"
   },
   "placeholder": {
     "shopping": "רשימת קניות משותפת, סיווג AI והצעות לפריטים חסרים",
@@ -83,7 +125,9 @@
       "overlap": "כבר יש אירוע או בקשה בזמן הזה",
       "past": "אי אפשר לבקש אירוע בזמן שכבר התחיל",
       "tooLong": "אירוע יכול להימשך עד 3 ימים"
-    }
+    },
+    "newShort": "בקשה חדשה",
+    "upcoming": "אירועים קרובים"
   },
   "accessibility": {
     "link": "הצהרת נגישות",
@@ -121,5 +165,36 @@
     "landlordRow": "{{name}}, {{count}} פניות פתוחות",
     "balanceStatus": "הסטטוס שלך",
     "eventSummary": "{{type}}, {{when}}, {{status}}"
+  },
+  "quickAdd": {
+    "title": "מה להוסיף?",
+    "expense": "הוצאה חדשה",
+    "expenseHint": "פיצה, קנייה בסופר, אינסטלטור",
+    "item": "מוצר לרשימת הקניות",
+    "itemHint": "חלב, נייר טואלט, סבון כלים",
+    "event": "בקשת אירוע",
+    "eventHint": "אורחים, מסיבה, שבת",
+    "close": "סגירה"
+  },
+  "more": {
+    "inviteTitle": "הזמנת שותפים",
+    "inviteBody": "שלחו את הקוד לשותפים כדי שיצטרפו לדירה",
+    "shareCode": "שיתוף הקוד",
+    "shareMessage": "הצטרפו לדירה שלנו באפליקציית שותף עם הקוד {{code}}",
+    "landlordCode": "קוד לבעל הדירה: {{code}}",
+    "bills": "חשבונות קבועים",
+    "billsSub": "שכירות, חשמל, ארנונה",
+    "requests": "פניות לבעל הדירה",
+    "requestsSub": "תקלות ותיקונים",
+    "assistant": "עוזר AI",
+    "assistantSub": "שאלות על הדירה",
+    "accessibility": "הצהרת נגישות",
+    "signOut": "התנתקות"
+  },
+  "empty": {
+    "shoppingTitle": "רשימת הקניות בדרך",
+    "requestsTitle": "פניות לבעל הדירה",
+    "assistantTitle": "העוזר של הדירה",
+    "billsTitle": "חשבונות קבועים"
   }
 }

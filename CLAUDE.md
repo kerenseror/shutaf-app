@@ -119,6 +119,17 @@ Out of scope for this version: real payments through the app (Bit, PayBox), rece
 - Every visible text comes from translation files (`he`, `en`). No hard-coded strings in components.
 - The visual design comes from Stitch (`docs/design-stitch.md`). Colors, radii and shadows live in `src/lib/theme.ts`, so use those tokens instead of hex values. Brand teal is `#0D9488`, positive is `#10B981` and negative is `#EF4444`. The fonts (Rubik or Assistant) are not wired in yet.
 - Where the Stitch design conflicts with the spec, the spec wins until the team decides. The open conflicts are listed in `docs/design-stitch.md`.
+- **UI kit** (`src/components/`):
+  - `AppText` uses the Rubik font in a fixed set of variants. Headings are announced as headers.
+  - `ui.tsx` holds `Page`, `Card`, `Button` (primary, secondary, ghost, danger, optionally with an icon), `IconButton`, `Chip`, `ListRow`, `EmptyState`, `Segmented` and `Input`.
+  - `Avatar` draws the user's initials in a color that stays the same for each user.
+  - `QuickAddSheet` is the bottom sheet behind the center + button.
+  - Use these components instead of raw `Text` or `Pressable`.
+- **Icons:** Ionicons from `@expo/vector-icons`. In RTL, a chevron that means "forward" is `chevron-back`, so check `I18nManager.isRTL`.
+- **Navigation (decided 29.11):** the tabs are Home · Shopping · (+) · Calendar · More.
+  - The + tab is a fake route (`add.tsx`). Its button opens `QuickAddSheet`.
+  - `requests`, `assistant` and `bills` are hidden tabs (`href: null`) reached from More.
+  - Home and Calendar draw their own header (`headerShown: false`).
 - **Accessibility is required** (IS 5568, WCAG 2.0 AA; see `docs/accessibility.md`):
   - every control has a role and a label
   - text inputs get a `label`
@@ -181,8 +192,14 @@ Done:
   - AA contrast, with a test
   - 48pt touch targets
   - the accessibility statement screen, linked from sign-in and from every tab header
+- **Design pass** (branch `design`), built on the Stitch design:
+  - Rubik font, icons, and the UI kit
+  - Home: a bottom-line card, quick actions, a card per roommate with "mark as paid" (calls `record_payment`, US-14), and recent activity
+  - the + sheet, a restyled calendar with date blocks, the More screen (invite code with Share, links, sign out)
+  - restyled sign-in, verify, apartment, landlord and accessibility screens
+  - the preview is `shutaf-preview.html` in the project folder
 - The full schema, with RLS and RPCs for all six modules.
-- Domain logic with 35 Jest tests, and the SQL rule tests.
+- Domain logic with 36 Jest tests, and the SQL rule tests.
 
 Not done yet:
 - Google sign-in.

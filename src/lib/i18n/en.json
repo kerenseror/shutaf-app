@@ -14,7 +14,16 @@
     "sendCode": "Send verification code",
     "google": "Sign in with Google",
     "codeLabel": "The code you received",
-    "verify": "Verify"
+    "verify": "Verify",
+    "tagline": "Everything your apartment needs, in one place",
+    "or": "or",
+    "features": {
+      "balance": "A clear balance of who owes whom",
+      "shopping": "A shared shopping list",
+      "calendar": "Book events with everyone's OK"
+    },
+    "codeSent": "We sent a 6-digit code to {{phone}}",
+    "changeNumber": "Change number"
   },
   "apartment": {
     "title": "Your apartment",
@@ -23,14 +32,20 @@
     "create": "Open apartment",
     "joinTitle": "Join an existing apartment",
     "codePlaceholder": "Invite code (6 characters)",
-    "join": "Join"
+    "join": "Join",
+    "subtitle": "Open a new apartment, or join with a code from your roommates",
+    "tabCreate": "New apartment",
+    "tabJoin": "Join with a code",
+    "nameLabel": "Apartment name"
   },
   "tabs": {
-    "home": "Balance",
+    "home": "Home",
     "shopping": "Shopping",
     "calendar": "Calendar",
     "requests": "Requests",
-    "assistant": "Assistant"
+    "assistant": "Assistant",
+    "add": "Add",
+    "more": "More"
   },
   "home": {
     "iOwe": "You owe {{amount}}",
@@ -39,11 +54,38 @@
     "pairs": "Balance between partners",
     "bottomLine": "Bottom line",
     "owes": "{{from}} owes {{to}} {{amount}}",
-    "you": "you"
+    "you": "you",
+    "hello": "Hi {{name}}",
+    "netTitle": "Your bottom line",
+    "netPositive": "In total you are owed",
+    "netNegative": "In total you owe",
+    "owedToMeShort": "You are owed",
+    "iOweShort": "You owe",
+    "partnersTitle": "With your roommates",
+    "youOwePerson": "You owe {{name}}",
+    "personOwesYou": "{{name}} owes you",
+    "markPaid": "Mark as paid",
+    "markPaidConfirmTitle": "Mark a payment of {{amount}} to {{name}}?",
+    "markPaidConfirmBody": "The debt closes right away; {{name}} doesn't need to confirm.",
+    "otherPartners": "Between the others",
+    "quickActions": "Quick actions",
+    "qaShopping": "Missing item",
+    "qaBill": "Add a bill",
+    "qaEvent": "Request event",
+    "activity": "Recent activity",
+    "activityEmpty": "No expenses yet. When someone adds one, it will show up here.",
+    "sharedBy": "Shared by {{count}}",
+    "fixedBill": "Fixed bill",
+    "paidBy": "{{name}} paid",
+    "notifications": "Notifications",
+    "switchApartment": "Switch apartment"
   },
   "landlord": {
     "title": "My apartments",
-    "empty": "You haven't joined an apartment yet"
+    "empty": "You haven't joined an apartment yet",
+    "subtitle": "{{count}} apartments",
+    "openRequests": "{{count}} open",
+    "noOpen": "No open requests"
   },
   "placeholder": {
     "shopping": "Shared shopping list, AI classification and suggestions",
@@ -83,7 +125,9 @@
       "overlap": "There's already an event or request at this time",
       "past": "You can't request an event that has already started",
       "tooLong": "An event can last up to 3 days"
-    }
+    },
+    "newShort": "New request",
+    "upcoming": "Upcoming events"
   },
   "accessibility": {
     "link": "Accessibility statement",
@@ -121,5 +165,36 @@
     "landlordRow": "{{name}}, {{count}} open requests",
     "balanceStatus": "Your status",
     "eventSummary": "{{type}}, {{when}}, {{status}}"
+  },
+  "quickAdd": {
+    "title": "What would you like to add?",
+    "expense": "New expense",
+    "expenseHint": "Pizza, groceries, plumber",
+    "item": "Shopping list item",
+    "itemHint": "Milk, toilet paper, dish soap",
+    "event": "Request an event",
+    "eventHint": "Guests, party, Shabbat",
+    "close": "Close"
+  },
+  "more": {
+    "inviteTitle": "Invite roommates",
+    "inviteBody": "Send the code to your roommates so they can join",
+    "shareCode": "Share the code",
+    "shareMessage": "Join our apartment on the Shutaf app with the code {{code}}",
+    "landlordCode": "Landlord code: {{code}}",
+    "bills": "Fixed bills",
+    "billsSub": "Rent, electricity, city tax",
+    "requests": "Landlord requests",
+    "requestsSub": "Repairs and issues",
+    "assistant": "AI assistant",
+    "assistantSub": "Questions about the apartment",
+    "accessibility": "Accessibility statement",
+    "signOut": "Sign out"
+  },
+  "empty": {
+    "shoppingTitle": "The shopping list is on its way",
+    "requestsTitle": "Landlord requests",
+    "assistantTitle": "Your apartment assistant",
+    "billsTitle": "Fixed bills"
   }
 }

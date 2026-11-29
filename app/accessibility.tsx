@@ -1,10 +1,14 @@
-import { colors } from '@/lib/theme';
-import { Stack } from 'expo-router';
+import { AppText } from '@/components/AppText';
+import { Card } from '@/components/ui';
+import { colors, MIN_TOUCH, space } from '@/lib/theme';
+import { Ionicons } from '@expo/vector-icons';
+import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import { Linking, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { I18nManager, Linking, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
 // Accessibility statement (הצהרת נגישות), required by the Equal Rights for Persons
-// with Disabilities regulations / IS 5568. Reachable from sign-in and from every tab.
+// with Disabilities regulations / IS 5568. Reachable from sign-in, home and "More".
 // Keep `accessibility.lastReviewed` and the contact details current.
 
 const SECTIONS = ['about', 'standard', 'features', 'limits', 'alternative', 'contact'] as const;
@@ -14,35 +18,61 @@ export default function AccessibilityStatement() {
   const email = t('accessibility.contactEmail');
 
   return (
-    <>
-      <Stack.Screen options={{ headerShown: true, title: t('accessibility.title') }} />
+    <SafeAreaView style={styles.page} edges={['top']}>
+      <View style={styles.header}>
+        <Pressable
+          onPress={() => router.back()}
+          accessibilityRole="button"
+          accessibilityLabel={t('common.cancel')}
+          style={styles.back}
+          hitSlop={8}
+        >
+          <Ionicons name={I18nManager.isRTL ? 'chevron-forward' : 'chevron-back'} size={26} color={colors.brand} />
+        </Pressable>
+      </View>
       <ScrollView contentContainerStyle={styles.content}>
-        <Text style={styles.title} accessibilityRole="header">
-          {t('accessibility.title')}
-        </Text>
+        <View style={styles.icon} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+          <Ionicons name="accessibility" size={34} color={colors.brandDark} />
+        </View>
+        <AppText variant="title">{t('accessibility.title')}</AppText>
         {SECTIONS.map((key) => (
-          <View key={key} style={styles.section}>
-            <Text style={styles.heading} accessibilityRole="header">
-              {t(`accessibility.sections.${key}.heading`)}
-            </Text>
-            <Text style={styles.block}>{t(`accessibility.sections.${key}.body`)}</Text>
-          </View>
+          <Card key={key}>
+            <AppText variant="heading">{t(`accessibility.sections.${key}.heading`)}</AppText>
+            <AppText variant="body">{t(`accessibility.sections.${key}.body`)}</AppText>
+            {key === 'contact' && (
+              <Pressable
+                onPress={() => Linking.openURL(`mailto:${email}`)}
+                accessibilityRole="link"
+                style={styles.mail}
+              >
+                <Ionicons name="mail-outline" size={18} color={colors.brand} />
+                <AppText variant="bodyStrong" color={colors.brand} style={{ textDecorationLine: 'underline' }}>
+                  {email}
+                </AppText>
+              </Pressable>
+            )}
+          </Card>
         ))}
-        <Text style={styles.email} accessibilityRole="link" onPress={() => Linking.openURL(`mailto:${email}`)}>
-          {email}
-        </Text>
-        <Text style={styles.reviewed}>{t('accessibility.lastReviewed')}</Text>
+        <AppText variant="caption" color={colors.textMuted}>
+          {t('accessibility.lastReviewed')}
+        </AppText>
       </ScrollView>
-    </>
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  content: { padding: 20, gap: 16, backgroundColor: colors.background },
-  title: { fontSize: 26, fontWeight: '800', color: colors.text, textAlign: 'auto' },
-  block: { fontSize: 16, lineHeight: 24, color: colors.text, textAlign: 'auto' },
-  section: { gap: 4 },
-  heading: { fontSize: 18, fontWeight: '700', color: colors.text, textAlign: 'auto' },
-  email: { fontSize: 16, color: colors.brand, textDecorationLine: 'underline', textAlign: 'auto' },
-  reviewed: { fontSize: 14, color: colors.textMuted, textAlign: 'auto' },
+  page: { flex: 1, backgroundColor: colors.background },
+  header: { paddingHorizontal: space.sm },
+  back: { width: MIN_TOUCH, height: MIN_TOUCH, alignItems: 'center', justifyContent: 'center' },
+  content: { padding: space.lg, gap: space.md, paddingBottom: space.xxl },
+  icon: {
+    width: 64,
+    height: 64,
+    borderRadius: 22,
+    backgroundColor: colors.brandSoft,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  mail: { flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: MIN_TOUCH },
 });

@@ -1,5 +1,7 @@
+import { AppText } from '@/components/AppText';
+import { Avatar } from '@/components/Avatar';
 import { DateTimeField } from '@/components/DateTimeField';
-import { Button, Input, Loading } from '@/components/ui';
+import { Button, Chip, EmptyState, IconName, Input, Loading } from '@/components/ui';
 import {
   approvalProgress,
   buildPeriod,
@@ -12,11 +14,12 @@ import {
   validateRequest,
 } from '@/domain';
 import { useSession } from '@/lib/session';
-import { colors, MIN_TOUCH, radius, shadow } from '@/lib/theme';
 import { supabase } from '@/lib/supabase';
+import { colors, fonts, MIN_TOUCH, radius, shadow, space } from '@/lib/theme';
+import { Ionicons } from '@expo/vector-icons';
 import type { PostgrestError } from '@supabase/supabase-js';
-import { useFocusEffect, useLocalSearchParams } from 'expo-router';
-import { useCallback, useState } from 'react';
+import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   Alert,
@@ -28,9 +31,9 @@ import {
   ScrollView,
   StyleSheet,
   Switch,
-  Text,
   View,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
 // US-19 – US-23: book events in the apartment. All rules are enforced by the
 // RPCs in the init migration (request_event, respond_event, cancel_event).
@@ -44,9 +47,14 @@ interface Row extends CalendarEvent {
 }
 
 const EVENT_TYPES: EventType[] = ['guests', 'party', 'shabbat_big'];
+const TYPE_ICON: Record<EventType, IconName> = {
+  guests: 'people-outline',
+  party: 'musical-notes-outline',
+  shabbat_big: 'sparkles-outline',
+};
 
 export default function Calendar() {
-  const { aptId } = useLocalSearchParams<{ aptId: string }>();
+  const { aptId, new: openNew } = useLocalSearchParams<{ aptId: string; new?: string }>();
   const { session } = useSession();
   const { t, i18n } = useTranslation();
   const locale = i18n.language === 'en' ? 'en-US' : 'he-IL';
@@ -56,6 +64,14 @@ export default function Calendar() {
   const [names, setNames] = useState<Record<string, string>>({});
   const [creating, setCreating] = useState(false);
   const [rejecting, setRejecting] = useState<string | null>(null);
+
+  // Opened from the + sheet or the home quick action.
+  useEffect(() => {
+    if (openNew === '1') {
+      setCreating(true);
+      router.setParams({ new: undefined });
+    }
+  }, [openNew]);
 
   const friendlyError = (error: PostgrestError) =>
     error.code === '23P01' ? t('calendar.errors.overlap') : error.message;
@@ -120,110 +136,135 @@ export default function Calendar() {
   const timeText = (d: Date) => d.toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit', hour12: false });
   const whenText = (e: Row) =>
     e.all_day ? t('calendar.allDay') : `${timeText(e.period.start)}–${timeText(e.period.end)}`;
+  const personName = (id: string) => (id === me ? t('home.you') : (names[id] ?? ''));
 
   return (
-    <View style={styles.screen}>
+    <SafeAreaView style={styles.page} edges={['top']}>
+      <View style={styles.header}>
+        <AppText variant="title">{t('tabs.calendar')}</AppText>
+        <Button label={t('calendar.newShort')} size="sm" icon="add" onPress={() => setCreating(true)} />
+      </View>
+
       <FlatList
         data={rows}
         keyExtractor={(e) => e.id}
         contentContainerStyle={styles.list}
-        ListEmptyComponent={<Text style={styles.empty}>{t('calendar.empty')}</Text>}
-        renderItem={({ item: e, index }) => {
+        ListEmptyComponent={
+          <EmptyState
+            icon="calendar-outline"
+            title={t('calendar.upcoming')}
+            body={t('calendar.empty')}
+            action={{ label: t('calendar.newEvent'), onPress: () => setCreating(true) }}
+          />
+        }
+        renderItem={({ item: e }) => {
           const action = myAction(e, me, partners);
           const progress = approvalProgress(e, partners);
-          const newDay = index === 0 || dayText(rows[index - 1].period.start) !== dayText(e.period.start);
+          const statusText = e.status === 'approved' ? t('calendar.approved') : t('calendar.pending', progress);
+          const deadline = new Date(e.decision_deadline);
           return (
-            <View>
-              {newDay && (
-                <Text style={styles.day} accessibilityRole="header">
-                  {dayText(e.period.start)}
-                </Text>
-              )}
-              <View style={styles.card}>
-                {/* One spoken summary for the event details; the action buttons stay separate. */}
-                <View
-                  accessible
-                  accessibilityLabel={[
-                    t('a11y.eventSummary', {
-                      type: t(`calendar.types.${e.type}`),
-                      when: `${dayText(e.period.start)}, ${whenText(e)}`,
-                      status: e.status === 'approved' ? t('calendar.approved') : t('calendar.pending', progress),
-                    }),
-                    e.title,
-                    t('calendar.requestedBy', {
-                      name: e.requester_id === me ? t('home.you') : (names[e.requester_id] ?? ''),
-                    }),
-                    e.status === 'pending'
-                      ? t('calendar.autoApprove', {
-                          when: `${dayText(new Date(e.decision_deadline))} ${timeText(new Date(e.decision_deadline))}`,
-                        })
-                      : null,
-                  ]
-                    .filter(Boolean)
-                    .join('. ')}
-                >
-                  <View style={styles.cardTop}>
-                    <Text style={styles.type}>{t(`calendar.types.${e.type}`)}</Text>
-                    <Text style={[styles.chip, e.status === 'approved' ? styles.chipOk : styles.chipWait]}>
-                      {e.status === 'approved' ? t('calendar.approved') : t('calendar.pending', progress)}
-                    </Text>
+            <View style={styles.card}>
+              {/* One spoken summary for the event details; the action buttons stay separate. */}
+              <View
+                style={styles.cardBody}
+                accessible
+                accessibilityLabel={[
+                  t('a11y.eventSummary', {
+                    type: t(`calendar.types.${e.type}`),
+                    when: `${dayText(e.period.start)}, ${whenText(e)}`,
+                    status: statusText,
+                  }),
+                  e.title,
+                  t('calendar.requestedBy', { name: personName(e.requester_id) }),
+                  e.status === 'pending'
+                    ? t('calendar.autoApprove', { when: `${dayText(deadline)} ${timeText(deadline)}` })
+                    : null,
+                ]
+                  .filter(Boolean)
+                  .join('. ')}
+              >
+                <View style={styles.dateBlock}>
+                  <AppText variant="caption" color={colors.brandDark} center>
+                    {e.period.start.toLocaleDateString(locale, { weekday: 'short' })}
+                  </AppText>
+                  <AppText style={styles.dateNum} color={colors.brandDark} center>
+                    {e.period.start.getDate()}
+                  </AppText>
+                  <AppText variant="caption" color={colors.brandDark} center>
+                    {e.period.start.toLocaleDateString(locale, { month: 'short' })}
+                  </AppText>
+                </View>
+                <View style={{ flex: 1, gap: 4 }}>
+                  <View style={styles.titleRow}>
+                    <Ionicons name={TYPE_ICON[e.type]} size={18} color={colors.text} />
+                    <AppText variant="bodyStrong" style={{ flex: 1 }} numberOfLines={1}>
+                      {e.title || t(`calendar.types.${e.type}`)}
+                    </AppText>
                   </View>
-                  {!!e.title && <Text style={styles.title}>{e.title}</Text>}
-                  <Text style={styles.meta}>{whenText(e)}</Text>
-                  <Text style={styles.meta}>
-                    {t('calendar.requestedBy', {
-                      name: e.requester_id === me ? t('home.you') : (names[e.requester_id] ?? '…'),
-                    })}
-                  </Text>
+                  <View style={styles.metaRow}>
+                    <Ionicons name="time-outline" size={14} color={colors.textMuted} />
+                    <AppText variant="caption" color={colors.textMuted}>
+                      {whenText(e)}
+                    </AppText>
+                  </View>
+                  <View style={styles.metaRow}>
+                    <Avatar id={e.requester_id} name={personName(e.requester_id) || '?'} size={20} />
+                    <AppText variant="caption" color={colors.textMuted}>
+                      {t('calendar.requestedBy', { name: personName(e.requester_id) })}
+                    </AppText>
+                  </View>
+                  <Chip
+                    label={statusText}
+                    tone={e.status === 'approved' ? 'positive' : 'warning'}
+                    icon={e.status === 'approved' ? 'checkmark-circle' : 'hourglass-outline'}
+                  />
                   {e.status === 'pending' && (
-                    <Text style={styles.deadline}>
-                      {t('calendar.autoApprove', {
-                        when: `${dayText(new Date(e.decision_deadline))} ${timeText(new Date(e.decision_deadline))}`,
-                      })}
-                    </Text>
+                    <AppText variant="caption" color={colors.textFaint}>
+                      {t('calendar.autoApprove', { when: `${dayText(deadline)} ${timeText(deadline)}` })}
+                    </AppText>
                   )}
                 </View>
-
-                {action === 'respond' && (
-                  <View style={styles.actions}>
-                    <View style={styles.flex}>
-                      <Button
-                        label={t('calendar.approve')}
-                        onPress={() => rpc('respond_event', { ev: e.id, response: 'approve' })}
-                      />
-                    </View>
-                    <View style={styles.flex}>
-                      <Button label={t('calendar.reject')} kind="secondary" onPress={() => setRejecting(e.id)} />
-                    </View>
-                  </View>
-                )}
-                {action === 'answered' && <Text style={styles.answered}>{t('calendar.answered')}</Text>}
-                {canCancel(e, me) && (
-                  <Pressable
-                    onPress={() => confirmCancel(e.id)}
-                    accessibilityRole="button"
-                    accessibilityLabel={t('calendar.cancelEvent')}
-                    style={styles.cancelTarget}
-                  >
-                    <Text style={styles.cancel}>{t('calendar.cancelEvent')}</Text>
-                  </Pressable>
-                )}
               </View>
+
+              {action === 'respond' && (
+                <View style={styles.actions}>
+                  <View style={styles.flex}>
+                    <Button
+                      label={t('calendar.approve')}
+                      size="sm"
+                      icon="checkmark"
+                      onPress={() => rpc('respond_event', { ev: e.id, response: 'approve' })}
+                    />
+                  </View>
+                  <View style={styles.flex}>
+                    <Button
+                      label={t('calendar.reject')}
+                      size="sm"
+                      kind="secondary"
+                      icon="close"
+                      onPress={() => setRejecting(e.id)}
+                    />
+                  </View>
+                </View>
+              )}
+              {action === 'answered' && (
+                <AppText variant="label" color={colors.positive}>
+                  {t('calendar.answered')}
+                </AppText>
+              )}
+              {canCancel(e, me) && (
+                <Button
+                  label={t('calendar.cancelEvent')}
+                  size="sm"
+                  kind="danger"
+                  icon="trash-outline"
+                  onPress={() => confirmCancel(e.id)}
+                />
+              )}
             </View>
           );
         }}
       />
-
-      <Pressable
-        style={styles.fab}
-        onPress={() => setCreating(true)}
-        accessibilityRole="button"
-        accessibilityLabel={t('calendar.newEvent')}
-      >
-        <Text style={styles.fabText} importantForAccessibility="no">
-          +
-        </Text>
-      </Pressable>
 
       <NewEventModal
         visible={creating}
@@ -242,7 +283,7 @@ export default function Calendar() {
           if (ok) setRejecting(null);
         }}
       />
-    </View>
+    </SafeAreaView>
   );
 }
 
@@ -296,52 +337,89 @@ function NewEventModal({
 
   return (
     <Modal visible={visible} animationType="slide" presentationStyle="pageSheet" onRequestClose={onClose}>
-      <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <KeyboardAvoidingView style={styles.sheetPage} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <ScrollView contentContainerStyle={styles.sheet} keyboardShouldPersistTaps="handled">
           <View style={styles.sheetHeader}>
-            <Text style={styles.sheetTitle} accessibilityRole="header">
-              {t('calendar.newEvent')}
-            </Text>
-            <Pressable onPress={onClose} accessibilityRole="button" hitSlop={12} style={styles.closeTarget}>
-              <Text style={styles.close}>{t('common.cancel')}</Text>
+            <AppText variant="title">{t('calendar.newEvent')}</AppText>
+            <Pressable
+              onPress={onClose}
+              accessibilityRole="button"
+              accessibilityLabel={t('common.cancel')}
+              hitSlop={12}
+              style={styles.closeTarget}
+            >
+              <Ionicons name="close" size={26} color={colors.text} />
             </Pressable>
           </View>
 
           <View style={styles.types} accessibilityRole="radiogroup">
-            {EVENT_TYPES.map((value) => (
-              <Pressable
-                key={value}
-                onPress={() => setType(value)}
-                accessibilityRole="radio"
-                accessibilityState={{ checked: type === value }}
-                style={[styles.typeChip, type === value && styles.typeChipOn]}
-              >
-                <Text style={[styles.typeChipText, type === value && styles.typeChipTextOn]}>
-                  {t(`calendar.types.${value}`)}
-                </Text>
-              </Pressable>
-            ))}
+            {EVENT_TYPES.map((value) => {
+              const on = type === value;
+              return (
+                <Pressable
+                  key={value}
+                  onPress={() => setType(value)}
+                  accessibilityRole="radio"
+                  accessibilityState={{ checked: on }}
+                  accessibilityLabel={t(`calendar.types.${value}`)}
+                  style={[styles.typeTile, on && styles.typeTileOn]}
+                >
+                  <Ionicons name={TYPE_ICON[value]} size={24} color={on ? colors.onBrand : colors.brandDark} />
+                  <AppText variant="label" color={on ? colors.onBrand : colors.text} center>
+                    {t(`calendar.types.${value}`)}
+                  </AppText>
+                </Pressable>
+              );
+            })}
           </View>
 
-          <DateTimeField label={t('calendar.day')} mode="date" value={day} onChange={setDay} minimumDate={new Date()} />
-          <View style={styles.switchRow}>
-            <Text style={styles.switchLabel} importantForAccessibility="no" accessibilityElementsHidden>
-              {t('calendar.allDay')}
-            </Text>
-            <Switch value={allDay} onValueChange={setAllDay} accessibilityLabel={t('calendar.allDay')} />
+          <View style={styles.formCard}>
+            <DateTimeField
+              label={t('calendar.day')}
+              mode="date"
+              value={day}
+              onChange={setDay}
+              minimumDate={new Date()}
+            />
+            <View style={styles.divider} />
+            <View style={styles.switchRow}>
+              <AppText variant="body" importantForAccessibility="no" accessibilityElementsHidden>
+                {t('calendar.allDay')}
+              </AppText>
+              <Switch
+                value={allDay}
+                onValueChange={setAllDay}
+                accessibilityLabel={t('calendar.allDay')}
+                trackColor={{ true: colors.brand, false: colors.inputBorder }}
+              />
+            </View>
+            {!allDay && (
+              <>
+                <View style={styles.divider} />
+                <DateTimeField label={t('calendar.from')} mode="time" value={start} onChange={setStart} />
+                <View style={styles.divider} />
+                <DateTimeField label={t('calendar.to')} mode="time" value={end} onChange={setEnd} />
+              </>
+            )}
           </View>
-          {!allDay && (
-            <>
-              <DateTimeField label={t('calendar.from')} mode="time" value={start} onChange={setStart} />
-              <DateTimeField label={t('calendar.to')} mode="time" value={end} onChange={setEnd} />
-            </>
-          )}
 
-          <Text style={styles.fieldLabel}>{t('calendar.titleLabel')}</Text>
-          <Input value={title} onChangeText={setTitle} placeholder={t('calendar.titlePlaceholder')} maxLength={80} />
+          <AppText variant="label">{t('calendar.titleLabel')}</AppText>
+          <Input
+            value={title}
+            onChangeText={setTitle}
+            placeholder={t('calendar.titlePlaceholder')}
+            label={t('calendar.titleLabel')}
+            maxLength={80}
+            icon="create-outline"
+          />
 
-          <Text style={styles.hint}>{t('calendar.hint')}</Text>
-          <Button label={t('calendar.submit')} onPress={submit} busy={busy} />
+          <View style={styles.hint}>
+            <Ionicons name="information-circle-outline" size={18} color={colors.brandDark} />
+            <AppText variant="caption" color={colors.text} style={{ flex: 1 }}>
+              {t('calendar.hint')}
+            </AppText>
+          </View>
+          <Button label={t('calendar.submit')} onPress={submit} busy={busy} icon="paper-plane-outline" />
         </ScrollView>
       </KeyboardAvoidingView>
     </Modal>
@@ -364,10 +442,8 @@ function RejectModal({
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose} onShow={() => setReason('')}>
       <KeyboardAvoidingView style={styles.backdrop} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-        <View style={styles.dialog}>
-          <Text style={styles.sheetTitle} accessibilityRole="header">
-            {t('calendar.rejectTitle')}
-          </Text>
+        <View style={styles.dialog} accessibilityViewIsModal>
+          <AppText variant="heading">{t('calendar.rejectTitle')}</AppText>
           <Input
             value={reason}
             onChangeText={setReason}
@@ -385,7 +461,7 @@ function RejectModal({
               setBusy(false);
             }}
           />
-          <Button label={t('common.cancel')} kind="secondary" onPress={onClose} />
+          <Button label={t('common.cancel')} kind="ghost" onPress={onClose} />
         </View>
       </KeyboardAvoidingView>
     </Modal>
@@ -393,77 +469,58 @@ function RejectModal({
 }
 
 const styles = StyleSheet.create({
+  page: { flex: 1, backgroundColor: colors.background },
   flex: { flex: 1 },
-  screen: { flex: 1, backgroundColor: colors.background },
-  list: { padding: 16, paddingBottom: 96, gap: 10 },
-  empty: { textAlign: 'center', color: colors.textMuted, marginTop: 48, fontSize: 16, lineHeight: 24 },
-  day: { fontSize: 15, fontWeight: '700', color: colors.textMuted, marginTop: 8, marginBottom: 6, textAlign: 'auto' },
-  card: {
-    ...shadow,
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: space.lg,
+    paddingTop: space.sm,
+    paddingBottom: space.md,
+  },
+  list: { paddingHorizontal: space.lg, paddingBottom: 120, gap: space.md },
+  card: { ...shadow, backgroundColor: colors.card, borderRadius: radius.card, padding: space.lg, gap: space.md },
+  cardBody: { flexDirection: 'row', gap: space.md },
+  dateBlock: {
+    width: 62,
+    borderRadius: radius.tile,
+    backgroundColor: colors.brandSoft,
+    paddingVertical: space.sm,
+    alignItems: 'center',
+    alignSelf: 'flex-start',
+  },
+  dateNum: { fontFamily: fonts.bold, fontSize: 26, lineHeight: 32 },
+  titleRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  metaRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  actions: { flexDirection: 'row', gap: space.sm },
+  sheetPage: { flex: 1, backgroundColor: colors.background },
+  sheet: { padding: space.xl, gap: space.md },
+  sheetHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  closeTarget: { minWidth: MIN_TOUCH, minHeight: MIN_TOUCH, alignItems: 'center', justifyContent: 'center' },
+  types: { flexDirection: 'row', gap: space.sm },
+  typeTile: {
+    flex: 1,
+    minHeight: 84,
+    borderRadius: radius.tile,
     backgroundColor: colors.card,
-    borderRadius: radius.card,
-    padding: 14,
-    gap: 4,
-    borderWidth: 1,
+    borderWidth: 1.5,
     borderColor: colors.border,
-  },
-  cardTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  type: { fontSize: 17, fontWeight: '700' },
-  chip: {
-    fontSize: 12,
-    fontWeight: '600',
-    paddingHorizontal: 10,
-    paddingVertical: 3,
-    borderRadius: 10,
-    overflow: 'hidden',
-  },
-  chipOk: { backgroundColor: colors.positiveSoft, color: colors.positive },
-  chipWait: { backgroundColor: colors.warningSoft, color: colors.warning },
-  title: { fontSize: 15, textAlign: 'auto' },
-  meta: { fontSize: 14, color: colors.textMuted, textAlign: 'auto' },
-  deadline: { fontSize: 12, color: colors.textFaint, marginTop: 2, textAlign: 'auto' },
-  actions: { flexDirection: 'row', gap: 10, marginTop: 10 },
-  answered: { marginTop: 8, color: colors.positive, fontWeight: '600', textAlign: 'auto' },
-  cancelTarget: { minHeight: MIN_TOUCH, justifyContent: 'center', alignSelf: 'flex-start' },
-  closeTarget: { minHeight: MIN_TOUCH, justifyContent: 'center' },
-  cancel: { color: colors.negative, fontWeight: '600', textAlign: 'auto' },
-  fab: {
-    position: 'absolute',
-    bottom: 24,
-    end: 24,
-    width: 58,
-    height: 58,
-    borderRadius: 29,
-    backgroundColor: colors.brand,
     alignItems: 'center',
     justifyContent: 'center',
-    shadowColor: '#000',
-    shadowOpacity: 0.2,
-    shadowRadius: 6,
-    shadowOffset: { width: 0, height: 3 },
-    elevation: 4,
+    gap: 6,
+    padding: space.sm,
   },
-  fabText: { color: '#fff', fontSize: 30, lineHeight: 32, fontWeight: '400' },
-  sheet: { padding: 20, gap: 10 },
-  sheetHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 },
-  sheetTitle: { fontSize: 20, fontWeight: '800', textAlign: 'auto' },
-  close: { color: colors.brand, fontSize: 16 },
-  types: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  typeChip: {
-    borderWidth: 1,
-    borderColor: colors.inputBorder,
-    borderRadius: 24,
-    paddingHorizontal: 16,
-    minHeight: MIN_TOUCH,
-    justifyContent: 'center',
+  typeTileOn: { backgroundColor: colors.brand, borderColor: colors.brand },
+  formCard: {
+    backgroundColor: colors.card,
+    borderRadius: radius.card,
+    paddingHorizontal: space.lg,
+    paddingVertical: space.xs,
   },
-  typeChipOn: { backgroundColor: colors.brand, borderColor: colors.brand },
-  typeChipText: { fontSize: 14 },
-  typeChipTextOn: { color: '#fff', fontWeight: '600' },
-  switchRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 4 },
-  switchLabel: { fontSize: 16 },
-  fieldLabel: { fontSize: 15, fontWeight: '600', marginTop: 6, textAlign: 'auto' },
-  hint: { fontSize: 13, color: colors.textMuted, lineHeight: 19, textAlign: 'auto' },
-  backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.35)', justifyContent: 'center', padding: 24 },
-  dialog: { backgroundColor: colors.card, borderRadius: radius.sheet, padding: 18, gap: 12 },
+  divider: { height: 1, backgroundColor: colors.border },
+  switchRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', minHeight: 56 },
+  hint: { flexDirection: 'row', gap: space.sm, backgroundColor: colors.brandSoft, borderRadius: 14, padding: space.md },
+  backdrop: { flex: 1, backgroundColor: 'rgba(15,23,42,0.45)', justifyContent: 'center', padding: space.xl },
+  dialog: { backgroundColor: colors.card, borderRadius: radius.sheet, padding: space.xl, gap: space.md },
 });
