@@ -1,9 +1,14 @@
-import { Loading } from '@/components/ui';
+import { AppText } from '@/components/AppText';
+import { Chip, EmptyState, IconButton, Loading } from '@/components/ui';
 import { useSession } from '@/lib/session';
 import { supabase } from '@/lib/supabase';
+import { colors, radius, shadow, space } from '@/lib/theme';
+import { Ionicons } from '@expo/vector-icons';
+import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { FlatList, StyleSheet, Text, View } from 'react-native';
+import { FlatList, StyleSheet, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
 interface Row {
   id: string;
@@ -26,7 +31,10 @@ export default function LandlordHome() {
         .select('apartment_id, apartments(name)')
         .eq('user_id', session.user.id)
         .eq('role', 'landlord');
-      const { data: open } = await supabase.from('maintenance_requests').select('apartment_id').neq('status', 'handled');
+      const { data: open } = await supabase
+        .from('maintenance_requests')
+        .select('apartment_id')
+        .neq('status', 'handled');
       setRows(
         (data ?? []).map((m) => ({
           id: m.apartment_id,
@@ -39,24 +47,71 @@ export default function LandlordHome() {
 
   if (!rows) return <Loading />;
   return (
-    <FlatList
-      data={rows}
-      keyExtractor={(r) => r.id}
-      ListEmptyComponent={<Text style={styles.empty}>{t('landlord.empty')}</Text>}
-      renderItem={({ item }) => (
-        <View style={styles.row}>
-          <Text style={styles.name}>{item.name}</Text>
-          <Text style={[styles.badge, item.open > 0 && styles.badgeOpen]}>{item.open}</Text>
+    <SafeAreaView style={styles.page} edges={['top']}>
+      <View style={styles.header}>
+        <View style={{ flex: 1 }}>
+          <AppText variant="title">{t('landlord.title')}</AppText>
+          <AppText variant="caption" color={colors.textMuted}>
+            {t('landlord.subtitle', { count: rows.length })}
+          </AppText>
         </View>
-      )}
-    />
+        <IconButton
+          icon="accessibility-outline"
+          label={t('accessibility.link')}
+          color={colors.brand}
+          onPress={() => router.push('/accessibility')}
+        />
+      </View>
+      <FlatList
+        data={rows}
+        keyExtractor={(r) => r.id}
+        contentContainerStyle={styles.list}
+        ListEmptyComponent={
+          <EmptyState icon="business-outline" title={t('landlord.title')} body={t('landlord.empty')} />
+        }
+        renderItem={({ item }) => (
+          <View
+            style={styles.card}
+            accessible
+            accessibilityLabel={t('a11y.landlordRow', { name: item.name, count: item.open })}
+          >
+            <View style={styles.icon}>
+              <Ionicons name="business-outline" size={22} color={colors.text} />
+            </View>
+            <AppText variant="bodyStrong" style={{ flex: 1 }}>
+              {item.name}
+            </AppText>
+            {item.open > 0 ? (
+              <Chip label={t('landlord.openRequests', { count: item.open })} tone="warning" icon="construct-outline" />
+            ) : (
+              <Chip label={t('landlord.noOpen')} tone="positive" icon="checkmark-circle" />
+            )}
+          </View>
+        )}
+      />
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', justifyContent: 'space-between', padding: 18, borderBottomWidth: 1, borderColor: '#eee' },
-  name: { fontSize: 17 },
-  badge: { minWidth: 28, textAlign: 'center', borderRadius: 14, paddingVertical: 2, backgroundColor: '#eee' },
-  badgeOpen: { backgroundColor: '#f5b041' },
-  empty: { padding: 24, textAlign: 'center', color: '#777' },
+  page: { flex: 1, backgroundColor: colors.background },
+  header: { flexDirection: 'row', alignItems: 'center', padding: space.lg },
+  list: { paddingHorizontal: space.lg, gap: space.md, paddingBottom: space.xxl },
+  card: {
+    ...shadow,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.md,
+    backgroundColor: colors.card,
+    borderRadius: radius.card,
+    padding: space.lg,
+  },
+  icon: {
+    width: 44,
+    height: 44,
+    borderRadius: 14,
+    backgroundColor: colors.border,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
 });

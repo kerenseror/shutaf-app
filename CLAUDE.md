@@ -119,6 +119,25 @@ Out of scope for this version: real payments through the app (Bit, PayBox), rece
 - Every visible text comes from translation files (`he`, `en`). No hard-coded strings in components.
 - The visual design comes from Stitch (`docs/design-stitch.md`). Colors, radii and shadows live in `src/lib/theme.ts`, so use those tokens instead of hex values. Brand teal is `#0D9488`, positive is `#10B981` and negative is `#EF4444`. The fonts (Rubik or Assistant) are not wired in yet.
 - Where the Stitch design conflicts with the spec, the spec wins until the team decides. The open conflicts are listed in `docs/design-stitch.md`.
+- **UI kit** (`src/components/`):
+  - `AppText` uses the Rubik font in a fixed set of variants. Headings are announced as headers.
+  - `ui.tsx` holds `Page`, `Card`, `Button` (primary, secondary, ghost, danger, optionally with an icon), `IconButton`, `Chip`, `ListRow`, `EmptyState`, `Segmented` and `Input`.
+  - `Avatar` draws the user's initials in a color that stays the same for each user.
+  - `QuickAddSheet` is the bottom sheet behind the center + button.
+  - Use these components instead of raw `Text` or `Pressable`.
+- **Icons:** Ionicons from `@expo/vector-icons`. In RTL, a chevron that means "forward" is `chevron-back`, so check `I18nManager.isRTL`.
+- **Navigation (decided 29.11):** the tabs are Home · Shopping · (+) · Calendar · More.
+  - The + tab is a fake route (`add.tsx`). Its button opens `QuickAddSheet`.
+  - `requests`, `assistant` and `bills` are hidden tabs (`href: null`) reached from More.
+  - Home and Calendar draw their own header (`headerShown: false`).
+- **Accessibility is required** (IS 5568, WCAG 2.0 AA; see `docs/accessibility.md`):
+  - every control has a role and a label
+  - text inputs get a `label`
+  - no information is shown by color alone
+  - touch targets are at least `MIN_TOUCH` (48)
+  - never disable font scaling
+  - text colors must pass `src/lib/__tests__/contrast.test.ts`, which is why Stitch's teal, emerald and red were darkened
+  - the accessibility statement (`app/accessibility.tsx`) must stay current
 
 ## Open decisions
 Don't make these decisions silently. Ask, or leave a marked TODO:
@@ -156,6 +175,7 @@ Don't make these decisions silently. Ask, or leave a marked TODO:
 - **Notifications:** sent for a split change, a marked payment, a rejected event, an event reminder, a new request, a new request message, a request status change and a bill reminder. By the spec, no notification goes out when an event request is created.
 
 ## Status (updated 2026-11-22)
+## Status (updated 2026-11-29)
 Done:
 - The skeleton: navigation, i18n/RTL, the Supabase client and session handling.
 - Phone sign-in, creating or joining an apartment, and the routing between those screens.
@@ -170,6 +190,19 @@ Done:
   - editing an existing event (`edit_event`) has no UI yet
 - The full schema, with RLS and RPCs for all six modules.
 - Domain logic with 32 Jest tests, and the SQL rule tests.
+- **Accessibility** (branch `accessibility`):
+  - screen-reader roles, labels and states everywhere
+  - AA contrast, with a test
+  - 48pt touch targets
+  - the accessibility statement screen, linked from sign-in and from every tab header
+- **Design pass** (branch `design`), built on the Stitch design:
+  - Rubik font, icons, and the UI kit
+  - Home: a bottom-line card, quick actions, a card per roommate with "mark as paid" (calls `record_payment`, US-14), and recent activity
+  - the + sheet, a restyled calendar with date blocks, the More screen (invite code with Share, links, sign out)
+  - restyled sign-in, verify, apartment, landlord and accessibility screens
+  - the preview is `shutaf-preview.html` in the project folder
+- The full schema, with RLS and RPCs for all six modules.
+- Domain logic with 36 Jest tests, and the SQL rule tests.
 
 Not done yet:
 - Google sign-in.
@@ -196,6 +229,8 @@ Not verified yet:
 
 ## Branches
 - `main` holds a stable version. Daily work goes into `dev`, and moves to `main` through a pull request.
+- Each feature gets its own branch off `dev` (for example `accessibility`), and is merged into `dev` through a pull request.
+- Upload through the GitHub website only by dragging whole folders. Dragging single files flattens them into the repository root. Prefer `git` from the command line.
 
 ## Commands
 - `npm test` runs the domain tests, and `npm run typecheck` checks the types.
