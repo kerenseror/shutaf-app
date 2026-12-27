@@ -174,6 +174,7 @@ Don't make these decisions silently. Ask, or leave a marked TODO:
 - **Internal functions, not for clients:** `rewrite_shares`, `notify_users`, `maybe_approve_event` and `process_event_deadlines`. Execute permission is revoked for clients.
 - **Notifications:** sent for a split change, a marked payment, a rejected event, an event reminder, a new request, a new request message, a request status change and a bill reminder. By the spec, no notification goes out when an event request is created.
 
+## Status (updated 2026-11-22)
 ## Status (updated 2026-11-29)
 Done:
 - The skeleton: navigation, i18n/RTL, the Supabase client and session handling.
@@ -187,6 +188,8 @@ Done:
   - a + button opens a form to request an event (type, date, all day or hours, details)
   - the helpers are in `src/domain/calendar.ts` and tested
   - editing an existing event (`edit_event`) has no UI yet
+- The full schema, with RLS and RPCs for all six modules.
+- Domain logic with 32 Jest tests, and the SQL rule tests.
 - **Accessibility** (branch `accessibility`):
   - screen-reader roles, labels and states everywhere
   - AA contrast, with a test
