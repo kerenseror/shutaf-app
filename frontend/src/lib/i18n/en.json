@@ -282,7 +282,47 @@
     "enterAmount": "Enter this month's amount",
     "enterAmountTitle": "{{name}}: this month's amount",
     "enterAmountHint": "The amount is split equally between everyone, and you are recorded as the payer.",
-    "save": "Save"
+    "save": "Save",
+    "quickTitle": "Type of expense",
+    "quickHint": "Fills in the description",
+    "quick": {
+      "supermarket": {
+        "label": "Groceries",
+        "text": "Groceries"
+      },
+      "food": {
+        "label": "Food",
+        "text": "Food"
+      },
+      "electricity": {
+        "label": "Power",
+        "text": "Electricity"
+      },
+      "water": {
+        "label": "Water",
+        "text": "Water"
+      },
+      "gas": {
+        "label": "Gas",
+        "text": "Gas"
+      },
+      "internet": {
+        "label": "Internet",
+        "text": "Internet"
+      },
+      "repairs": {
+        "label": "Repairs",
+        "text": "Repair"
+      },
+      "building": {
+        "label": "Building",
+        "text": "Building fee"
+      },
+      "cleaning": {
+        "label": "Cleaning",
+        "text": "Cleaning supplies"
+      }
+    }
   },
   "shopping": {
     "addLabel": "New item for the list",
@@ -314,7 +354,10 @@
       "items": "Tick at least one item you bought.",
       "amount": "Enter the amount you paid, e.g. 45 or 45.50.",
       "stale": "Some items were bought or deleted meanwhile. The list was refreshed; check it and try again."
-    }
+    },
+    "suggestTitle": "Maybe you also need?",
+    "suggestHint": "based on what you usually buy",
+    "suggestAdd": "Add to the list: {{name}}"
   },
   "requests": {
     "newRequest": "New request",

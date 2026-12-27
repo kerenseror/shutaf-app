@@ -1,7 +1,7 @@
 import { AppText } from '@/components/AppText';
-import { Avatar } from '@/components/Avatar';
 import { Button, Card, Chip, EmptyState, ErrorBox, IconName, Input, Loading, SectionHeader } from '@/components/ui';
 import { formatMoney, monthStart, myShare, parseAmount, parseDbTimestamp, serverErrorKey } from '@/domain';
+import { expenseIcon } from '@/domain/icons';
 import { db } from '@/lib/db';
 import { useSession } from '@/lib/session';
 import { colors, radius, space } from '@/lib/theme';
@@ -169,7 +169,7 @@ export default function Bills() {
                       }`}
                     >
                       <View style={styles.icon}>
-                        <Ionicons name="repeat" size={20} color={colors.brandDark} />
+                        <Ionicons name={expenseIcon(b.name)} size={20} color={colors.brandDark} />
                       </View>
                       <View style={{ flex: 1, gap: 2 }}>
                         <AppText variant="bodyStrong">{b.name}</AppText>
@@ -234,7 +234,9 @@ export default function Bills() {
                       .filter(Boolean)
                       .join(', ')}
                   >
-                    <Avatar id={e.payer_id} name={data.names[e.payer_id] ?? '?'} size={42} />
+                    <View style={styles.icon}>
+                      <Ionicons name={expenseIcon(e.description)} size={20} color={colors.brandDark} />
+                    </View>
                     <View style={{ flex: 1, gap: 4 }}>
                       <View style={styles.titleRow}>
                         <Ionicons name={KIND_ICON[e.kind]} size={16} color={colors.textMuted} />

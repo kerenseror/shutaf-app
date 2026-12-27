@@ -1,5 +1,6 @@
 import '@/lib/i18n';
 import { SessionProvider } from '@/lib/session';
+import { skyScreenLayout } from '@/components/SkyScreen';
 import { colors, sky } from '@/lib/theme';
 import { Heebo_300Light, Heebo_400Regular, Heebo_500Medium, Heebo_700Bold, useFonts } from '@expo-google-fonts/heebo';
 import { DarkTheme, ThemeProvider } from '@react-navigation/native';
@@ -31,7 +32,7 @@ export default function RootLayout() {
           {/* The sky behind every screen; screens are transparent so it shows through the glass. */}
           <LinearGradient colors={sky} style={StyleSheet.absoluteFill} />
           <ThemeProvider value={navTheme}>
-            <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.background } }} />
+            <Stack screenLayout={skyScreenLayout} screenOptions={{ headerShown: false, contentStyle: { backgroundColor: sky[0] } }} />
           </ThemeProvider>
         </View>
       </SessionProvider>
