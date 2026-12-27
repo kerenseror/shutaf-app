@@ -1,0 +1,21 @@
+{
+  "name": "shutaf-infra",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "One-time setup scripts for Neon (branches, Auth, Data API, migrations) and Railway (project, environments, services, variables). See README.md.",
+  "engines": {
+    "node": ">=22.12"
+  },
+  "scripts": {
+    "neon": "node neon-setup.mjs",
+    "railway": "node railway-setup.mjs",
+    "db:migrate": "node db.mjs migrate",
+    "db:test": "node db.mjs test"
+  },
+  "dependencies": {
+    "@railway/cli": "5.91.2",
+    "neon": "9.22.2",
+    "pg": "^8.23.1"
+  }
+}
