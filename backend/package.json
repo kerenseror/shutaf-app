@@ -1,0 +1,30 @@
+{
+  "name": "shutaf-backend",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Shutaf backend: Neon Auth same-origin proxy and the AI assistant (Railway service `backend`).",
+  "engines": {
+    "node": ">=22.12"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "start": "node dist/index.js",
+    "dev": "tsc -p tsconfig.build.json && node --env-file-if-exists=.env dist/index.js",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "sync:shared": "node scripts/sync-shared.mjs"
+  },
+  "dependencies": {
+    "@hono/node-server": "^2.1.13",
+    "hono": "^5.0.3",
+    "jose": "^6.3.1",
+    "pg": "^8.23.1"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.8",
+    "@types/pg": "^8.23.1",
+    "typescript": "~5.9",
+    "vitest": "^5.1.2"
+  }
+}

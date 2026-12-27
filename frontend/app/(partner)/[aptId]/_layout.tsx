@@ -1,5 +1,6 @@
 import { QuickAddChoice, QuickAddSheet } from '@/components/QuickAddSheet';
-import { colors, fonts, MIN_TOUCH } from '@/lib/theme';
+import { skyScreenLayout } from '@/components/SkyScreen';
+import { colors, fonts, MIN_TOUCH, sky } from '@/lib/theme';
 import { Ionicons } from '@expo/vector-icons';
 import { router, Tabs, useLocalSearchParams } from 'expo-router';
 import { ComponentProps, useState } from 'react';
@@ -49,12 +50,13 @@ export default function PartnerTabs() {
   return (
     <>
       <Tabs
+        screenLayout={skyScreenLayout}
         // Back from a hidden screen returns to where it was opened (More, Home, Bills…), not always Home.
         backBehavior="history"
         screenOptions={{
           headerTitleAlign: 'center',
           headerShadowVisible: false,
-          headerStyle: { backgroundColor: colors.background },
+          headerStyle: { backgroundColor: sky[0] }, // opaque: screens you left stay mounted underneath
           headerTransparent: false,
           headerTitleStyle: { fontFamily: fonts.bold, fontSize: 18, color: colors.text },
           tabBarActiveTintColor: colors.brand,
@@ -63,7 +65,7 @@ export default function PartnerTabs() {
           tabBarStyle: styles.tabBar,
           tabBarItemStyle: styles.tabItem,
           tabBarActiveBackgroundColor: 'rgba(255,255,255,0.18)',
-          sceneStyle: { backgroundColor: colors.background },
+          sceneStyle: { backgroundColor: sky[0] },
         }}
       >
         <Tabs.Screen

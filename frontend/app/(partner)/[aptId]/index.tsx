@@ -4,6 +4,7 @@ import { Avatar } from '@/components/Avatar';
 import { Button, Card, Chip, IconButton, IconName, Loading, SectionHeader } from '@/components/ui';
 import { formatMoney, netPositions, personalStatus, Transfer, serverErrorKey } from '@/domain';
 import { useSession } from '@/lib/session';
+import { expenseIcon } from '@/domain/icons';
 import { db } from '@/lib/db';
 import { colors, fonts, MIN_TOUCH, radius, shadow, space } from '@/lib/theme';
 import { Ionicons } from '@expo/vector-icons';
@@ -317,7 +318,7 @@ export default function Home() {
               accessibilityLabel={`${a.description}, ${money(a.amount_minor)}, ${t('home.paidBy', { name: name(a.payer_id) })}`}
             >
               <View style={styles.activityIcon}>
-                <Ionicons name={KIND_ICON[a.kind]} size={20} color={colors.brandDark} />
+                <Ionicons name={expenseIcon(a.description)} size={20} color={colors.brandDark} />
               </View>
               <View style={{ flex: 1, gap: 4 }}>
                 <AppText variant="bodyStrong" numberOfLines={1}>

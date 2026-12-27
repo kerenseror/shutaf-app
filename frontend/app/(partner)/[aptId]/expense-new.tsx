@@ -13,6 +13,7 @@ import {
   validateExpense,
   serverErrorKey,
 } from '@/domain';
+import { EXPENSE_CATEGORIES, expenseIcon } from '@/domain/icons';
 import { db } from '@/lib/db';
 import { useSession } from '@/lib/session';
 import { colors, MIN_TOUCH, radius, space } from '@/lib/theme';
@@ -129,6 +130,43 @@ export default function NewExpense() {
   return (
     <KeyboardAvoidingView style={styles.page} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+        {/* Quick types with pictures (design-glass): tapping one fills the description */}
+        <AppText variant="label">{t('expenses.quickTitle')}</AppText>
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.quickRow}
+          accessibilityRole="radiogroup"
+          accessibilityLabel={t('expenses.quickTitle')}
+        >
+          {EXPENSE_CATEGORIES.map((c) => {
+            const text = t(`expenses.quick.${c.key}.text`);
+            const on = description.trim() === text;
+            const canFill = !description.trim() || EXPENSE_CATEGORIES.some((o) => description.trim() === t(`expenses.quick.${o.key}.text`));
+            return (
+              <Pressable
+                key={c.key}
+                onPress={() => {
+                  if (canFill || on) setDescription(on ? '' : text);
+                  setError(null);
+                }}
+                accessibilityRole="radio"
+                accessibilityState={{ checked: on }}
+                accessibilityLabel={t(`expenses.quick.${c.key}.label`)}
+                accessibilityHint={t('expenses.quickHint')}
+                style={styles.quick}
+              >
+                <View style={[styles.quickIcon, on && styles.quickIconOn]}>
+                  <Ionicons name={c.icon} size={22} color={on ? colors.onBrand : colors.text} />
+                </View>
+                <AppText variant="caption" center>
+                  {t(`expenses.quick.${c.key}.label`)}
+                </AppText>
+              </Pressable>
+            );
+          })}
+        </ScrollView>
+
         <AppText variant="label">{t('expenses.description')}</AppText>
         <Input
           value={description}
@@ -139,7 +177,7 @@ export default function NewExpense() {
           placeholder={t('expenses.descriptionPlaceholder')}
           label={t('expenses.description')}
           maxLength={MAX_DESCRIPTION}
-          icon="create-outline"
+          icon={description.trim() ? expenseIcon(description) : 'create-outline'}
         />
 
         <AppText variant="label">{t('expenses.amount', { currency: data.currency })}</AppText>
@@ -288,6 +326,19 @@ const styles = StyleSheet.create({
   content: { padding: space.lg, gap: space.md, paddingBottom: 120 },
   center: { flex: 1, backgroundColor: colors.background, padding: space.xl, gap: space.md, justifyContent: 'center' },
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
+  quickRow: { gap: space.xs, paddingVertical: 2 },
+  quick: { width: 68, alignItems: 'center', gap: 6, minHeight: MIN_TOUCH },
+  quickIcon: {
+    width: 48,
+    height: 48,
+    borderRadius: 16,
+    backgroundColor: colors.card,
+    borderWidth: 1,
+    borderColor: colors.border,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  quickIconOn: { backgroundColor: colors.brand, borderColor: colors.brand },
   pill: {
     flexDirection: 'row',
     alignItems: 'center',

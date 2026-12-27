@@ -14,6 +14,7 @@ import {
   validateFinish,
   serverErrorKey,
 } from '@/domain';
+import { COMMON_PRODUCTS, productEmoji, suggestProducts } from '@/domain/icons';
 import { db } from '@/lib/db';
 import { useSession } from '@/lib/session';
 import { colors, MIN_TOUCH, radius, space } from '@/lib/theme';
@@ -146,10 +147,15 @@ export default function Shopping() {
   const day = (iso: string | null) =>
     (iso && parseDbTimestamp(iso)?.toLocaleDateString(locale, { day: 'numeric', month: 'short' })) || '';
   const cartItems = data.open.filter((i) => inCart.includes(i.id));
+  const suggestions = suggestProducts(
+    data.open.map((i) => i.name),
+    data.bought.map((b) => b.name),
+    COMMON_PRODUCTS[i18n.language === 'en' ? 'en' : 'he'],
+  );
 
-  async function addItem() {
+  async function addItem(typed: string = newName) {
     if (!data || adding) return;
-    const itemName = normalizeItemName(newName);
+    const itemName = normalizeItemName(typed);
     if (!itemName) {
       setAddError(t('shopping.errors.name'));
       return;
@@ -167,8 +173,10 @@ export default function Shopping() {
       setAddError(t(serverErrorKey(error)));
       return;
     }
-    setNewName('');
-    inputRef.current?.focus(); // keep typing the next item
+    if (typed === newName) {
+      setNewName('');
+      inputRef.current?.focus(); // keep typing the next item
+    }
     load();
   }
 
@@ -215,12 +223,47 @@ export default function Shopping() {
               icon="cart-outline"
               returnKeyType="done"
               submitBehavior="submit"
-              onSubmitEditing={addItem}
+              onSubmitEditing={() => addItem()}
             />
           </View>
-          <Button label={t('shopping.add')} icon="add" busy={adding} onPress={addItem} />
+          <Button label={t('shopping.add')} icon="add" busy={adding} onPress={() => addItem()} />
         </View>
         {!!addError && <ErrorBox message={addError} />}
+
+        {/* "Maybe you also need": what you bought before, then common products (design-glass) */}
+        {suggestions.length > 0 && (
+          <View style={{ gap: space.sm }}>
+            <View style={styles.suggestHead}>
+              <Ionicons name="sparkles-outline" size={16} color={colors.text} />
+              <AppText variant="label">{t('shopping.suggestTitle')}</AppText>
+              <AppText variant="caption" color={colors.textMuted}>
+                {t('shopping.suggestHint')}
+              </AppText>
+            </View>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.shelf}>
+              {suggestions.map((s) => (
+                <Pressable
+                  key={s}
+                  onPress={() => addItem(s)}
+                  disabled={adding}
+                  accessibilityRole="button"
+                  accessibilityLabel={t('shopping.suggestAdd', { name: s })}
+                  style={({ pressed }) => [styles.suggestion, pressed && { opacity: 0.8, transform: [{ scale: 0.97 }] }]}
+                >
+                  <View style={styles.suggestPlus} importantForAccessibility="no-hide-descendants">
+                    <Ionicons name="add" size={14} color={colors.onBrand} />
+                  </View>
+                  <AppText style={styles.suggestEmoji} importantForAccessibility="no">
+                    {productEmoji(s)}
+                  </AppText>
+                  <AppText variant="caption" center numberOfLines={2}>
+                    {s}
+                  </AppText>
+                </Pressable>
+              ))}
+            </ScrollView>
+          </View>
+        )}
 
         <SectionHeader title={t('shopping.toBuy', { count: data.open.length })} />
         {data.open.length === 0 ? (
@@ -249,6 +292,9 @@ export default function Shopping() {
                         size={26}
                         color={checked ? colors.brand : colors.inputBorder}
                       />
+                      <View style={[styles.pic, checked && { opacity: 0.55 }]} importantForAccessibility="no-hide-descendants">
+                        <AppText style={styles.picEmoji}>{productEmoji(item.name)}</AppText>
+                      </View>
                       <View style={{ flex: 1, gap: 2 }}>
                         <AppText
                           variant="bodyStrong"
@@ -293,6 +339,7 @@ export default function Shopping() {
                   accessibilityLabel={`${b.name}, ${t('shopping.boughtOn', { date: day(b.bought_at) })}`}
                 >
                   <Ionicons name="checkmark-circle" size={20} color={colors.positive} />
+                  <AppText importantForAccessibility="no">{productEmoji(b.name)}</AppText>
                   <AppText variant="body" style={{ flex: 1 }}>
                     {b.name}
                   </AppText>
@@ -462,6 +509,34 @@ const styles = StyleSheet.create({
   struck: { textDecorationLine: 'line-through' },
   boughtRow: { flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: MIN_TOUCH, paddingVertical: space.xs },
   divider: { borderTopWidth: 1, borderTopColor: colors.border },
+  pic: { width: 40, height: 40, borderRadius: 12, backgroundColor: colors.brandSoft, alignItems: 'center', justifyContent: 'center' },
+  picEmoji: { fontSize: 22, lineHeight: 28 },
+  suggestHead: { flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' },
+  shelf: { gap: space.sm, paddingVertical: 2 },
+  suggestion: {
+    width: 84,
+    minHeight: 96,
+    borderRadius: radius.tile,
+    backgroundColor: colors.card,
+    borderWidth: 1,
+    borderColor: colors.border,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 4,
+    padding: space.sm,
+  },
+  suggestPlus: {
+    position: 'absolute',
+    top: 6,
+    start: 6,
+    width: 20,
+    height: 20,
+    borderRadius: 10,
+    backgroundColor: colors.brand,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  suggestEmoji: { fontSize: 30, lineHeight: 38 },
   footer: {
     padding: space.lg,
     backgroundColor: colors.background,
