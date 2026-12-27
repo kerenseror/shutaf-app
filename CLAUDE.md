@@ -11,11 +11,29 @@ Source of truth: the spec and user stories (`אפיון`, US-1 to US-33). When t
 
 ## Tech stack
 - **App:** React Native with Expo (managed workflow) and TypeScript. Expo Router for navigation.
-- **Backend:** Supabase: Postgres, Auth, Storage (request photos and videos), Realtime and Edge Functions.
+- **Repo layout (decided 20.12):** `frontend/` (the Expo app), `backend/` (a small Node/Hono server), `infra/` (Neon CLI + Railway CLI setup scripts), `neon/` (migrations and SQL tests, the DB source of truth), `docs/`, `supabase/` (reference copy). Each of `frontend/` and `backend/` is its own npm project with its own `node_modules`; run npm commands inside that folder.
+- **Backend:** Neon (project "השותף 2"): Postgres, Neon Auth (Managed Better Auth), Data API (PostgREST), object storage (request photos and videos), Realtime. Plus our own `backend/` service on Railway: the web auth proxy (`/api/auth/*`) and the AI assistant (`POST /api/assistant`). No Neon Functions are used.
+- **Hosting (decided 20.12):** Railway project `shutaf`, environments `production` (git `main`, Neon branch `production`) and `dev` (git `dev`, Neon branch `dev`), each with services `frontend` (root `/frontend`) and `backend` (root `/backend`). Setup and the dashboard steps: `infra/README.md`.
 - **Push notifications:** Expo Notifications.
-- **AI:** Claude API. It is called only from Supabase Edge Functions, so API keys never reach the client.
+- **AI:** Claude API (Anthropic directly or the Neon AI Gateway). It is called only from `backend/`, so API keys never reach the client.
 - **Platforms:** iOS and Android only, with no web version. That applies to the landlord too.
+- **Web version (preview, 15.12; on Railway since 20.12):** the Expo web build (`web.output: "single"`, a static SPA). It's for the team and the lecturer to see the app working; it is not a product platform. Web-only tweaks are guarded by `Platform.OS === 'web'` (phone-width frame in `app/_layout.tsx`, `<html dir>` in `src/lib/i18n`, `/api/auth` in `src/lib/neonAuth.ts`, `/api/assistant` in `src/lib/assistant.ts`). Use Chrome; Google sign-in may not work there.
+  - **Same origin for `/api/*`:** the web app calls `/api/auth/*` and `/api/assistant` on its own origin. On Railway, `frontend/server/serve.js` (no deps) serves `dist/` with SPA fallback and forwards `/api/*` to `BACKEND_URL` (private network). Locally, `frontend/metro.config.js` does the same forwarding to `http://localhost:8787`. Both use `frontend/server/proxy.js`. The auth logic lives only in `backend/src/authProxy.ts` (forwards to `NEON_AUTH_URL`, keeps only `neon-auth.*` cookies, strips `Domain=` from Set-Cookie, sends `AUTH_ORIGIN` or the browser-facing origin as Origin). Reason: Neon Auth's cookie is third-party on our site, and `*.up.railway.app` is a public suffix, so frontend and backend on two subdomains would be cross-site too.
+  - **Local:** double-click `frontend/run-web.bat` (installs both projects, starts the backend in a second window on 8787, then `npx expo start --web` on 8081).
+  - The phone app talks to Neon Auth and the Data API directly (unchanged), and calls the assistant at `${EXPO_PUBLIC_API_URL}/api/assistant`.
 - **Testing:** the team has only iPhones. Test iOS on the team's devices with Expo Go or dev builds, and Android on an emulator or a friend's phone.
+
+## Backends (decided 13.12; app moved to Neon the same day)
+- **The app talks only to Neon.** Sign-in: `src/lib/neonAuth.ts` (REST client for Neon Auth, session cookie in expo-secure-store, 15-minute JWT in memory). Data: `src/lib/db.ts` (`db.from()` / `db.rpc()` through `@neon/postgrest-js`, JWT attached to every request). No Supabase code is left in `app/` or `src/`.
+- **`supabase/` stays as a reference copy of the schema** (the team asked to keep it). It is not used by the app.
+- **Neon has the same schema** (project "השותף 2", `square-flower-42585581`, branch `production`): Postgres, Neon Auth, Data API, a `request-media` bucket and Realtime. Details are in `neon/README.md`.
+- **Schema changes go into `neon/migrations/` first** (and `neon/tests/`). Copy them to `supabase/migrations/` only to keep the reference copy in sync.
+- **Neon differences:**
+  - users are in `neon_auth."user"`
+  - `auth.uid()` comes from `pg_session_jwt`
+  - profiles are created by `ensure_profile()`, because there is no trigger on the user table
+  - the anonymous role is `anonymous`, not `anon`
+  - the cron jobs and phone sign-in are not ported yet
 
 ## Scope
 Mandatory for the 30.12 delivery:
@@ -35,12 +53,20 @@ Out of scope for this version: real payments through the app (Bit, PayBox), rece
 - **Landlord (בעל הדירה):** a separate, limited entry point. The landlord sees only requests and messages with the partners, and has **no access** to the calendar, expenses, debts or the shopping list. Partners invite the landlord, not the other way round.
 - **Full visibility between partners:** every partner sees all apartment data, including debts between other partners.
 - A user can belong to more than one apartment. A landlord can manage several apartments.
-- Enforce all of this with Supabase **Row Level Security**, not only in the UI.
+- Enforce all of this with Postgres **Row Level Security**, not only in the UI.
+
+## Agents (decided 15.12)
+Three agents, defined in `.claude/agents/`:
+- **main** (`main.md`): the one the team talks to. Plans, delegates, reports in Hebrew. Set as the default session agent in `.claude/settings.json`.
+- **exequiter** (`exequiter.md`): writes the code from main's brief, then runs `npx tsc --noEmit` and `npx jest`.
+- **bakara** (`bakara.md`, בקרה): reviews every change (correctness, security/RLS, i18n, accessibility, tests). Read-only; answers APPROVED or CHANGES NEEDED.
+
+Flow: team → main → exequiter → bakara → (fixes back to exequiter, up to 3 rounds) → main reports to the team.
 
 ## Domain rules
 
 ### Registration and apartments
-- Sign in with Google or with a phone number and a verification code. The plan is WhatsApp first and SMS as a fallback. The final choice is still open (see Open decisions).
+- **Sign-in (decided 13.12): email + password, or Google, on Neon Auth** (not Supabase). Forgot password = a 6-digit code by email, entered in the app. Setup, screens and test steps are in `docs/auth.md`; the logic is in `src/lib/neonAuth.ts`, `src/lib/auth.ts` and `src/domain/auth.ts` (tested). The user's id (`session.user.id`) is the JWT `sub`, which RLS reads as `auth.uid()`. A profile row is created by `ensure_profile()` inside `create_apartment` / `join_apartment`.
 - One partner creates a virtual apartment and shares a short invite code. A partner who joins later sees the full history, including earlier debts and events.
 - Each apartment chooses its own currency and language (Hebrew or English). The layout must support both RTL and LTR.
 
@@ -141,7 +167,6 @@ Out of scope for this version: real payments through the app (Bit, PayBox), rece
 
 ## Open decisions
 Don't make these decisions silently. Ask, or leave a marked TODO:
-- The sign-in method: Google, WhatsApp, SMS, or a combination. Sending verification codes costs money, mostly at scale and for users abroad, so check current prices.
 - How long silence takes to count as agreement in the calendar, depending on how far away the event is.
 - A complete notification policy.
 - Privacy: what data is stored, the terms of use, and what happens to debts and data when an account is deleted (US-7).
@@ -149,11 +174,16 @@ Don't make these decisions silently. Ask, or leave a marked TODO:
 - How AI use during development is documented for the course.
 
 ## Where things live
+- Paths below without a prefix are inside `frontend/`.
 - `app/`: screens (Expo Router). `(auth)` handles sign-in and joining, `(partner)/[aptId]` holds the partner tabs, and `(landlord)` is the landlord's area.
 - `src/domain/`: pure money logic, with Jest tests in `__tests__`. `splitEvenly` (remainder to the first participants, sorted by id) and `allocatePayment` (oldest debt first) are mirrored in SQL by `rewrite_shares()` and `record_payment()`. Change both together.
-- `supabase/migrations/`: the schema, RLS and RPCs. Money and approvals are written only through security-definer RPCs; clients have no direct insert on `expenses` or `payments`.
+- `neon/migrations/` (and the reference copy in `supabase/migrations/`): the schema, RLS and RPCs. Money and approvals are written only through security-definer RPCs; clients have no direct insert on `expenses` or `payments`.
 - `public.notifications` is an outbox. RPCs and triggers write to it, and the `notify` Edge Function sends the push.
-- `supabase/tests/rls_and_rules_test.sql`: permission and rule tests. Extend them whenever a policy or RPC changes.
+- `neon/tests/rls_and_rules_test.sql`: permission and rule tests. Extend them whenever a policy or RPC changes.
+- `frontend/server/`: `serve.js` (the Railway frontend server) and `proxy.js` (the `/api/*` forwarder), tested in `server/__tests__/serve.test.ts`.
+- `backend/src/`: `app.ts` (routes, CORS from `CORS_ORIGINS`), `config.ts` (all env vars), `authProxy.ts` + `cookies.ts`, `assistant/` (JWT check via JWKS, partner check, context, rate limit in `ai_private.rate_limits`, AI provider). Tests (vitest) in `backend/test/`.
+- **Shared code:** `backend/src/shared/assistant.ts` is an exact COPY of `frontend/src/domain/assistant.ts`, because Railway builds each service from its own folder only (a root directory uploads only that folder), so the backend can't import `../frontend`. Edit the frontend file, then run `npm run sync:shared` in `backend/`. `backend/test/shared.test.ts` fails while they differ. Keep that file import-free.
+- `infra/`: `neon-setup.*` and `railway-setup.*` (`.bat` for Windows, `.sh` for Linux) run `neon-setup.mjs` / `railway-setup.mjs` with the CLIs pinned in `infra/package.json`; `db.mjs` applies `neon/migrations` (recorded in `shutaf_private.schema_migrations`) and runs the SQL tests with `pg`. Not run yet (20.12).
 - `docs/plan.md`: the weekly schedule and the open decisions.
 
 ## Database reference
@@ -174,11 +204,10 @@ Don't make these decisions silently. Ask, or leave a marked TODO:
 - **Internal functions, not for clients:** `rewrite_shares`, `notify_users`, `maybe_approve_event` and `process_event_deadlines`. Execute permission is revoked for clients.
 - **Notifications:** sent for a split change, a marked payment, a rejected event, an event reminder, a new request, a new request message, a request status change and a bill reminder. By the spec, no notification goes out when an event request is created.
 
-## Status (updated 2026-11-22)
-## Status (updated 2026-11-29)
+## Status (updated 2026-12-20)
 Done:
-- The skeleton: navigation, i18n/RTL, the Supabase client and session handling.
-- Phone sign-in, creating or joining an apartment, and the routing between those screens.
+- The skeleton: navigation, i18n/RTL, the Neon clients (auth + Data API) and session handling.
+- Email/password and Google sign-in on Neon Auth, creating or joining an apartment, and the routing between those screens.
 - The home screen, showing pair balances, the bottom line and the personal status.
 - The landlord's list of apartments, with the number of open requests in each.
 - **Calendar (US-19 – US-23)**, on the `dev` branch:
@@ -188,8 +217,6 @@ Done:
   - a + button opens a form to request an event (type, date, all day or hours, details)
   - the helpers are in `src/domain/calendar.ts` and tested
   - editing an existing event (`edit_event`) has no UI yet
-- The full schema, with RLS and RPCs for all six modules.
-- Domain logic with 32 Jest tests, and the SQL rule tests.
 - **Accessibility** (branch `accessibility`):
   - screen-reader roles, labels and states everywhere
   - AA contrast, with a test
@@ -202,21 +229,39 @@ Done:
   - restyled sign-in, verify, apartment, landlord and accessibility screens
   - the preview is `shutaf-preview.html` in the project folder
 - The full schema, with RLS and RPCs for all six modules.
-- Domain logic with 36 Jest tests, and the SQL rule tests.
+- Domain logic with Jest tests (121 on 18.12), and the SQL rule tests.
+
+Built 18.12 (main → exequiter → bakara, all "coming soon" items):
+- Expenses: add expense (`expense-new.tsx`), expenses & bills list with join/leave and monthly bill amount (`bills.tsx`), helpers in `src/domain/expenses.ts`. `add_expense` has no date parameter, so expenses are always "today".
+- Shopping list (`shopping.tsx`): add, tick, delete own, finish shopping → `complete_shopping` (default split: opt-in). "In cart" ticks are local only.
+- Maintenance requests for partners and landlord (`src/components/requests.tsx`, request screens, landlord apartment screen), message thread, status changes via `update_request`. Title = first line of the description. Photos/videos not built.
+- Apartment switcher + remembered last apartment (`ApartmentSwitcher.tsx`, `src/lib/lastApartment.ts`); notifications screen with read state (`app/notifications.tsx`).
+- Assistant screen (`assistant.tsx`), two modes:
+  - **Basic mode (default, free, decided 18.12):** unless `EXPO_PUBLIC_AI_ASSISTANT=on`. No AI and no server: a keyword intent matcher (he/en) answers from the apartment's data read with `db` under the user's RLS (balances, open shopping items, events in the next 7 days, open requests, recent expenses), with an "open screen" button per reply. Logic in `src/domain/basicAssistant.ts` (tested), fetching in `src/lib/basicAssistant.ts`.
+  - **AI mode (optional):** `EXPO_PUBLIC_AI_ASSISTANT=on` → `POST /api/assistant` on the backend (web: same origin; phone: `${EXPO_PUBLIC_API_URL}/api/assistant`, basic mode without it; `assistantEndpoint()` in `src/domain/assistant.ts`). The backend verifies the Neon Auth JWT, checks active-partner membership with `DATABASE_URL`, rate-limits and calls Claude via `NEON_AI_GATEWAY_BASE_URL` + `NEON_AI_GATEWAY_TOKEN`, else `ANTHROPIC_API_KEY`, else answers `503 not_configured`. The Neon Function `neon/functions/ai-chat` was removed on 20.12 (never deployed). **No AI key is configured yet.**
+- Server errors mapped to translated text (`src/domain/serverErrors.ts`).
+- DB hardening migration `20261218000100_hardening.sql` (applied on Neon 18.12): shopping RLS split per action, notifications update only `read_at`, `update_request` transitions, one bill amount per month by the responsible partner, `complete_shopping` locks items.
+- 154 Jest tests (with the basic assistant).
 
 Not done yet:
-- Google sign-in.
-- Choosing between several apartments (the app takes the latest one).
-- The detailed expense list and the FAB.
-- The UI for shopping, requests and the assistant (placeholders for now).
-- The Edge Functions (`ai-shopping`, `ai-chat`, `notify`).
-- The cleaning rota (optional), which has no tables yet.
+- Screens to create fixed bills and shared categories (the bills section stays empty until they exist).
+- Request photos/videos, the landlord's tradespeople list.
+- AI shopping classification (US-17/18), push notifications (`notify`), the cleaning rota (optional).
+- Choosing an expense date (needs a migration).
+
+Built 20.12 (repo split + Railway):
+- `frontend/` + `backend/` + `infra/` as described in Tech stack. Verified locally: frontend tsc, 164 Jest tests, web export; backend tsc, 32 vitest tests, build; Playwright e2e (frontend server → backend → fake Neon Auth: sign-in sets the session cookie on the frontend origin, the app leaves /sign-in, a reload keeps the session).
+- Not run yet: `infra/` scripts (need Neon and Railway sign-in), the first Railway deploy, Neon branch `dev`.
 
 Not verified yet:
 - The app has never been run with `npm install` or on a device. Package versions are pinned to Expo SDK 54. Run `npx expo install --fix` first.
 - `20261116000100_cron_and_storage.sql` has only been written for Supabase and never run.
 
 ## Gotchas
+- Railway: a service's Railway Config File path does not follow its Root Directory, so it is `/backend/railway.json` and `/frontend/railway.json` (absolute). Watch patterns are from the repo root too (`/backend/**`).
+- `EXPO_PUBLIC_*` are inlined at build time: changing one on Railway needs a frontend redeploy; locally use `--clear` (Metro caches the old value).
+- A Railway environment duplicated from production copies its variables, including `DATABASE_URL`: dev must get the dev branch's one (`railway-setup` handles it).
+- Neon Auth must list each frontend domain as trusted (`node infra/neon-setup.mjs --trust <env> <url>`), or web sign-in is refused.
 - RLS policies on `expenses` and `expense_shares` must not query each other directly, because that recurses forever. Use the security-definer helpers.
 - `memberships.user_id` references `auth.users`, not `profiles`, so PostgREST can't embed `profiles` from `memberships`. Query `profiles` separately (RLS limits it to people who share an apartment with the user).
 - React Native applies a change between RTL and LTR only after a reload. `applyLanguage()` calls `Updates.reloadAsync()` when the direction flips.
@@ -233,13 +278,14 @@ Not verified yet:
 - Upload through the GitHub website only by dragging whole folders. Dragging single files flattens them into the repository root. Prefer `git` from the command line.
 
 ## Commands
-- `npm test` runs the domain tests, and `npm run typecheck` checks the types.
-- `npx expo start` runs the app on a device through Expo Go.
+- In `frontend/`: `npm test` (Jest: domain + frontend server), `npm run typecheck`, `npx expo start` (device via Expo Go), `npm run web` (browser; needs the backend on 8787 for sign-in), `npm run build` (web export to `dist/`, reads `EXPO_PUBLIC_*` at build time; `--clear` so Metro's cache never keeps old env values), `npm start` (`node server/serve.js`: serves `dist/`, `/api/*` → `BACKEND_URL`).
+- In `backend/`: `npm test` (vitest), `npm run typecheck`, `npm run build` (tsc → `dist/`), `npm start`, `npm run dev` (build + run with `backend/.env`, port 8787), `npm run sync:shared`.
+- In `infra/` (needs sign-in, run on the team's computer): `neon-setup.bat|.sh`, `railway-setup.bat|.sh`, `DATABASE_URL=… node db.mjs migrate test`.
 - SQL tests on a plain Postgres: run `supabase/tests/00_plain_postgres_stub.sql`, then the init migration, then `rls_and_rules_test.sql`. The last one must end with `ALL TESTS PASSED`.
 
 ## Working conventions
 - Talk to the user in Hebrew. Code, identifiers and commit messages are in English.
 - Keep business logic (splits, netting, payment allocation, overlap checks) in pure, unit-tested functions or in Postgres functions. Don't put it inside UI components.
-- Every database schema change goes in a Supabase migration file.
-- Secrets (the Supabase service key and the Claude API key) never go into the app or into git.
+- Every database schema change goes in a migration file under `neon/migrations/`.
+- Secrets (`DATABASE_URL`, OAuth client secrets and the Claude API key) never go into the app or into git.
 - Link changes to user stories by number (for example, `US-14`) in commit messages and PRs.
